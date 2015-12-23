@@ -6,32 +6,32 @@ To integrate payment methods, an add-on needs to do two things: rendering the pa
 # Render payment forms
 ```
 /* @var $processorModel bdPaygate_Model_Processor */
-$processorModel = $this->getModelFromCache('bdPaygate_Model_Processor');
+$processorModel 
+    = $this->getModelFromCache('bdPaygate_Model_Processor');
 
 // get all available payment processors
 $processorNames = $processorModel->getProcessorNames();
 $processors = array();
 foreach ($processorNames as $processorId => $processorClass) {
-    $processors[$processorId] = bdPaygate_Processor_Abstract::create($processorClass);
+    $processors[$processorId] 
+        = bdPaygate_Processor_Abstract::create($processorClass);
 }
 
 $visitor = XenForo_Visitor::getInstance();
 
 // generate paygate-compatible item id
-// $data is an array and you can put as many elements in it as needed
+// $data is an array and it may any number of elements
 // normally, you need to put in at least one internal id
-// that can be used later to find out which product user has chosen to purchase
-// the 'unique_action_code' string should be prefixed with your add-on to avoid conflict
+// that can be used to know which product has been purchased
 $data = array($product['product_id']);
 $itemId = $processorModel->generateItemId('unique_action_code', $visitor, $data);
 
-// if your product supports recurring payment, use $recurringInterval and $recurringUnit
-// otherwise, just leave them as false
+// change these variables if you do recurring payments
 // $recurringUnit can be 'day', 'month' or 'year'
 $recurringInterval = false;
 $recurringUnit = false;
 
-// the forms support some extra configuration you can make use of
+// the forms support some extra options you can make use of
 $extraData = array();
 // the most popular one is a return url after finishing the payment flow
 // please note that user will be redirected there regardless of the transaction result
@@ -60,8 +60,7 @@ class AddOn_bdPaygate_Model_Processor extends XFCP_AddOn_bdPaygate_Model_Process
     {
         switch ($action) {
             case 'unique_action_code':
-                // $data is exactly the same as you created during payment form rendering
-                // in this sample code, $data contains only the product id
+                // $data is exactly the same as you created above
                 $productId = reset($data);
                 $productModel = $this->getModelFromCache('AddOn_Model_Product');
                 $product = $productModel->getProductById($productId);
@@ -70,7 +69,7 @@ class AddOn_bdPaygate_Model_Processor extends XFCP_AddOn_bdPaygate_Model_Process
                 // the system will log everything for analysis later
                 if (!$product) return sprintf('Product #%s not found', $productId);
 
-                // some processors (but not all) report transferred amount and currency
+                // some processors (but not all) report transferred amount, currency
                 // you can use that information to optionally verify
                 // whether user have purchased your product at the correct price
                 // be careful if your marketplace offers discount, coupons etc.
@@ -84,7 +83,7 @@ class AddOn_bdPaygate_Model_Processor extends XFCP_AddOn_bdPaygate_Model_Process
                     }
                 }
 
-                // if everything is good, update your product and return successful message
+                // if everything is good, update your product
                 // $user is the full record of the purchaser
                 $productModel->transferToUser($user);
                 return sprintf('User #%d (%s) has bought product #%d (%s)',
